@@ -6,6 +6,22 @@ macOS, Linux) and the web, and talks to the free [dummyjson](https://dummyjson.c
 
 **Try it in your browser:** https://abappi19.github.io/Kmp-query-example/
 
+## Screenshots
+
+On a wide window, a sidebar with the list and detail side by side:
+
+| Products | Posts |
+|---|---|
+| ![Products on desktop](docs/screenshots/desktop-products.png) | ![Posts on desktop](docs/screenshots/desktop-posts.png) |
+| **Recipes** | **Cache inspector** |
+| ![Recipes on desktop](docs/screenshots/desktop-recipes.png) | ![Cache inspector on desktop](docs/screenshots/desktop-cache.png) |
+
+On a phone, a bottom bar with one pane at a time:
+
+| Products | Users | Post |
+|---|---|---|
+| <img src="docs/screenshots/phone-products.png" alt="Products on a phone" width="260"> | <img src="docs/screenshots/phone-users.png" alt="Users on a phone" width="260"> | <img src="docs/screenshots/phone-post.png" alt="A post on a phone" width="260"> |
+
 ## Download
 
 Every [release](https://github.com/abappi19/Kmp-query-example/releases/latest) has:
