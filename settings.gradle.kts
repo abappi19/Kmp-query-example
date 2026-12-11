@@ -24,6 +24,9 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
+        // Temporary: the kmp-query snapshot with the JS target, published from its local worktree.
+        // Remove this once the release is on Maven Central and point libs.versions.toml at it.
+        maven { url = uri("/Users/abappi19/project/open-source/worktrees/kmp-query/kmp-query-2-js-target/build/local-maven") }
     }
 }
 

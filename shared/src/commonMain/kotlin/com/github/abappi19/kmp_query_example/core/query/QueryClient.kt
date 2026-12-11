@@ -1,0 +1,19 @@
+package com.github.abappi19.kmp_query_example.core.query
+
+import dev.axonpack.kmpquery.Persistence
+import dev.axonpack.kmpquery.QueryClient
+import dev.axonpack.kmpquery.QueryOptions
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.seconds
+
+// ponytail: always online for now. Swap in a real network monitor per platform when offline mode matters.
+val isOnline = MutableStateFlow(true)
+
+// One cache for the whole app. Bump the buster whenever a persisted model changes shape,
+// otherwise old JSON on disk would fail to decode (kmp-query drops it, but cleanly is nicer).
+val queryClient = QueryClient(
+    defaultOptions = QueryOptions(staleTime = 30.seconds, retry = 2),
+    persistence = Persistence(SettingsPersistor(), buster = "v1", maxAge = 7.days),
+    online = isOnline,
+)
