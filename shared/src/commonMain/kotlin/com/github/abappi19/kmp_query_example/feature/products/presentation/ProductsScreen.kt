@@ -8,6 +8,7 @@ import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -18,7 +19,7 @@ import kotlinx.coroutines.launch
 // browser window both panes sit side by side.
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
-fun ProductsScreen() {
+fun ProductsScreen(viewModel: ProductsViewModel = viewModel { ProductsViewModel() }) {
     val navigator = rememberListDetailPaneScaffoldNavigator<Int>()
     val scope = rememberCoroutineScope()
     val selectedId = navigator.currentDestination?.contentKey
@@ -36,6 +37,7 @@ fun ProductsScreen() {
         listPane = {
             AnimatedPane {
                 ProductListPane(
+                    viewModel = viewModel,
                     selectedId = selectedId,
                     onOpen = { id -> scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, id) } },
                 )

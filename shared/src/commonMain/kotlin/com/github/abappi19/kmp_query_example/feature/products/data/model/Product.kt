@@ -51,3 +51,10 @@ data class Review(
     val reviewerName: String,
     val date: String,
 )
+
+@Serializable
+data class Category(val slug: String, val name: String)
+
+// What the grid is showing. It's part of the query key, so every filter gets its own cache entry
+// and switching back to one you've already seen is instant.
+data class ProductFilter(val query: String = "", val category: String? = null)

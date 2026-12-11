@@ -1,9 +1,11 @@
 package com.github.abappi19.kmp_query_example.feature.products.data
 
+import com.github.abappi19.kmp_query_example.feature.products.data.model.ProductFilter
 import dev.axonpack.kmpquery.KeyGroup
 import dev.axonpack.kmpquery.QueryKey
 
 class ProductKeys(prefix: QueryKey) : KeyGroup(prefix) {
-    val list by key()               // ["products", "list"]
-    val detail by keyWith<Int>()    // ["products", "detail", id]
+    val feed by keyWith<ProductFilter>()    // ["products", "feed", ProductFilter(...)]
+    val categories by key()                 // ["products", "categories"]
+    val detail by keyWith<Int>()            // ["products", "detail", id]
 }

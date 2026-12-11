@@ -2,6 +2,7 @@ package com.github.abappi19.kmp_query_example.feature.products.presentation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,20 +30,39 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.abappi19.kmp_query_example.core.designsystem.components.ErrorBox
 import com.github.abappi19.kmp_query_example.core.designsystem.components.LoadingBox
+import com.github.abappi19.kmp_query_example.core.designsystem.components.MessageBox
+import com.github.abappi19.kmp_query_example.feature.products.domain.rememberCategories
 import com.github.abappi19.kmp_query_example.feature.products.domain.rememberProductFeed
 import com.github.abappi19.kmp_query_example.feature.products.presentation.components.ProductCard
+import com.github.abappi19.kmp_query_example.feature.products.presentation.components.ProductFilters
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProductListPane(selectedId: Int?, onOpen: (Int) -> Unit) {
-    val feed = rememberProductFeed()
+fun ProductListPane(viewModel: ProductsViewModel, selectedId: Int?, onOpen: (Int) -> Unit) {
+    val filter = viewModel.filter
+    val categories = rememberCategories().state.data.orEmpty()
+    val feed = rememberProductFeed(filter)
     val state by feed.state.collectAsStateWithLifecycle()
     val loadingMore by feed.isFetchingNextPage.collectAsStateWithLifecycle()
     val products = remember(state.data) { state.data?.pages?.flatMap { it.products }.orEmpty() }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Products") }) }) { padding ->
+    Scaffold(
+        topBar = {
+            Column {
+                TopAppBar(title = { Text("Products") })
+                ProductFilters(
+                    searchText = viewModel.searchText,
+                    onSearchChange = viewModel::onSearchChange,
+                    categories = categories,
+                    selectedCategory = filter.category,
+                    onCategorySelected = viewModel::onCategorySelected,
+                )
+            }
+        },
+    ) { padding ->
         when {
             products.isEmpty() && state.isError -> ErrorBox(state.error, feed::refetch, Modifier.padding(padding))
+            products.isEmpty() && state.isSuccess -> MessageBox("Nothing matches that. Try another search.", Modifier.padding(padding))
             products.isEmpty() -> LoadingBox(Modifier.padding(padding))
             else -> PullToRefreshBox(
                 // Pulling reloads every page we've loaded so far, in order.
