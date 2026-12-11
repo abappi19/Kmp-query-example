@@ -31,8 +31,10 @@ android {
         applicationId = "com.github.abappi19.kmp_query_example"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0"
+        // Set from the release tag in CI (-PappVersion=1.2.3). 1.2.3 becomes versionCode 10203.
+        val appVersion = providers.gradleProperty("appVersion").getOrElse("1.0.0")
+        versionName = appVersion
+        versionCode = appVersion.split(".").map { it.toInt() }.let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch }
     }
     packaging {
         resources {
@@ -42,6 +44,10 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+            // ponytail: signed with the debug key so the release APK installs straight away. Each CI
+            // run has its own debug key, so updating needs an uninstall first. Add a real keystore
+            // (from repository secrets) once this is published anywhere that needs stable signing.
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
