@@ -4,6 +4,7 @@ import dev.axonpack.kmpquery.Persistence
 import dev.axonpack.kmpquery.QueryClient
 import dev.axonpack.kmpquery.QueryOptions
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -20,4 +21,6 @@ val queryClient = QueryClient(
 ).apply {
     // The catalogue barely changes, so anything under "products" stays fresh for a while.
     setQueryDefaults(QueryKeys.products.all) { staleTime = 5.minutes }
+    // People don't change much either; users only refetch when someone asks for it.
+    setQueryDefaults(QueryKeys.users.all) { staleTime = Duration.INFINITE }
 }

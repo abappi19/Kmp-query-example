@@ -17,6 +17,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.github.abappi19.kmp_query_example.feature.products.presentation.ProductsScreen
+import com.github.abappi19.kmp_query_example.feature.users.presentation.UsersScreen
 
 // NavigationSuiteScaffold picks a bottom bar, a rail or a drawer from the window size,
 // so the same code covers phones, foldables, tablets, desktop and the browser.
@@ -47,7 +48,7 @@ fun AppNavigation() {
     ) {
         NavHost(navController, startDestination = ProductsRoute) {
             composable<ProductsRoute> { ProductsScreen() }
-            composable<UsersRoute> { ComingSoon("Users") }
+            composable<UsersRoute> { UsersScreen() }
             composable<PostsRoute> { ComingSoon("Posts") }
             composable<RecipesRoute> { ComingSoon("Recipes") }
         }
