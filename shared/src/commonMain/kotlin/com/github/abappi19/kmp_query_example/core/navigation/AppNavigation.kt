@@ -1,10 +1,29 @@
 package com.github.abappi19.kmp_query_example.core.navigation
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.WideNavigationRailDefaults
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -12,24 +31,43 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.window.core.layout.WindowSizeClass
 import com.github.abappi19.kmp_query_example.feature.cache.presentation.CacheScreen
 import com.github.abappi19.kmp_query_example.feature.posts.presentation.PostsScreen
 import com.github.abappi19.kmp_query_example.feature.products.presentation.ProductsScreen
 import com.github.abappi19.kmp_query_example.feature.recipes.presentation.RecipesScreen
 import com.github.abappi19.kmp_query_example.feature.users.presentation.UsersScreen
 
-// NavigationSuiteScaffold picks a bottom bar, a rail or a drawer from the window size,
-// so the same code covers phones, foldables, tablets, desktop and the browser.
+// Phones get a short bottom bar, tablets a slim rail, and large windows (desktop, a big browser
+// window, a tablet in landscape) an expanded rail with labels next to the icons.
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val current = backStackEntry?.destination
 
+    val adaptiveInfo = currentWindowAdaptiveInfo(supportLargeAndXLargeWidth = true)
+    val type = if (adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_LARGE_LOWER_BOUND)) {
+        NavigationSuiteType.WideNavigationRailExpanded
+    } else {
+        NavigationSuiteScaffoldDefaults.navigationSuiteType(adaptiveInfo)
+    }
+    val rail = type == NavigationSuiteType.WideNavigationRailExpanded || type == NavigationSuiteType.WideNavigationRailCollapsed
+    // With a rail, the screens float as rounded panes on a tinted backdrop; on phones they fill the screen.
+    val backdrop = if (rail) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface
+
     NavigationSuiteScaffold(
-        navigationSuiteItems = {
+        navigationSuiteType = type,
+        containerColor = backdrop,
+        navigationSuiteColors = NavigationSuiteDefaults.colors(
+            wideNavigationRailColors = WideNavigationRailDefaults.colors(containerColor = backdrop),
+        ),
+        navigationItemVerticalArrangement = Arrangement.spacedBy(4.dp),
+        primaryActionContent = { if (rail) Brand(expanded = type == NavigationSuiteType.WideNavigationRailExpanded) },
+        navigationItems = {
             TopLevelDestination.entries.forEach { destination ->
-                item(
+                NavigationSuiteItem(
+                    navigationSuiteType = type,
                     selected = current?.hierarchy?.any { it.hasRoute(destination.route::class) } == true,
                     onClick = {
                         navController.navigate(destination.route) {
@@ -51,6 +89,26 @@ fun AppNavigation() {
             composable<PostsRoute> { PostsScreen() }
             composable<RecipesRoute> { RecipesScreen() }
             composable<CacheRoute> { CacheScreen() }
+        }
+    }
+}
+
+@Composable
+private fun Brand(expanded: Boolean) = Row(
+    Modifier.padding(start = if (expanded) 20.dp else 28.dp, top = 12.dp, bottom = 20.dp),
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Box(
+        Modifier.size(40.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("Q", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
+    }
+    if (expanded) {
+        Column {
+            Text("KMP Query", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("dummyjson showcase", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
