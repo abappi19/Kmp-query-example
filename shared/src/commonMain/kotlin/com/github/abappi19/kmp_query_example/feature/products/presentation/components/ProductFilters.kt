@@ -2,10 +2,8 @@ package com.github.abappi19.kmp_query_example.feature.products.presentation.comp
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
@@ -18,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.github.abappi19.kmp_query_example.core.designsystem.components.ChipRow
 import com.github.abappi19.kmp_query_example.feature.products.data.model.Category
 
 @Composable
@@ -41,7 +40,7 @@ fun ProductFilters(
         singleLine = true,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
     )
-    LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    ChipRow {
         item {
             FilterChip(selected = selectedCategory == null, onClick = { onCategorySelected(null) }, label = { Text("All") })
         }

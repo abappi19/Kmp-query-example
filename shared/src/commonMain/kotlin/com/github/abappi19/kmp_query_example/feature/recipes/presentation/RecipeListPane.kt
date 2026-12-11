@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -41,6 +40,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.github.abappi19.kmp_query_example.core.designsystem.components.ChipRow
 import com.github.abappi19.kmp_query_example.core.designsystem.components.ErrorBox
 import com.github.abappi19.kmp_query_example.core.designsystem.components.LoadingBox
 import com.github.abappi19.kmp_query_example.core.designsystem.components.MessageBox
@@ -100,7 +100,7 @@ fun RecipeListPane(viewModel: RecipesViewModel, selectedId: Int?, onOpen: (Int) 
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                 )
                 if (!searching) {
-                    LazyRow(contentPadding = PaddingValues(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChipRow(Modifier.padding(vertical = 12.dp)) {
                         items(RecipeSort.entries) { sort ->
                             FilterChip(selected = viewModel.sort == sort, onClick = { viewModel.sort = sort }, label = { Text(sort.label) })
                         }
