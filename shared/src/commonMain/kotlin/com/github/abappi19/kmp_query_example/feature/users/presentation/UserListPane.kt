@@ -1,5 +1,6 @@
 package com.github.abappi19.kmp_query_example.feature.users.presentation
 
+import com.github.abappi19.kmp_query_example.core.query.rememberLoadMore
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
@@ -104,13 +105,15 @@ private fun UserFeed(selectedId: Int?, onOpen: (Int) -> Unit) {
                         (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - 4
                     }
                 }
-                LaunchedEffect(nearEnd, users.size) { if (nearEnd && feed.hasNextPage) feed.fetchNextPage() }
+                val online = rememberLoadMore(feed, nearEnd, users.size)
 
                 UserGrid(users, selectedId, onOpen, state = grid) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                             when {
                                 loadingMore -> CircularProgressIndicator()
+                                !online && feed.hasNextPage ->
+                                    Text("You're offline. More will load when you're back.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 state.isError && feed.hasNextPage -> TextButton(onClick = feed::fetchNextPage) { Text("Couldn't load more. Try again") }
                                 !feed.hasNextPage -> Text("That's everyone", color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }

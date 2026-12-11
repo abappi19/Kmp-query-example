@@ -1,5 +1,6 @@
 package com.github.abappi19.kmp_query_example.feature.posts.presentation
 
+import com.github.abappi19.kmp_query_example.core.query.rememberLoadMore
 import com.github.abappi19.kmp_query_example.core.designsystem.components.selectableCardColors
 import com.github.abappi19.kmp_query_example.core.designsystem.components.flatCardElevation
 import androidx.compose.foundation.layout.Arrangement
@@ -71,7 +72,7 @@ fun PostListPane(selectedId: Int?, onOpen: (Int) -> Unit) {
                         (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - 4
                     }
                 }
-                LaunchedEffect(nearEnd, posts.size) { if (nearEnd && feed.hasNextPage) feed.fetchNextPage() }
+                val online = rememberLoadMore(feed, nearEnd, posts.size)
 
                 LazyColumn(
                     state = list,
@@ -86,6 +87,8 @@ fun PostListPane(selectedId: Int?, onOpen: (Int) -> Unit) {
                         Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                             when {
                                 loadingMore -> CircularProgressIndicator()
+                                !online && feed.hasNextPage ->
+                                    Text("You're offline. More will load when you're back.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 state.isError && feed.hasNextPage -> TextButton(onClick = feed::fetchNextPage) { Text("Couldn't load more. Try again") }
                                 !feed.hasNextPage -> Text("You've reached the end")
                             }

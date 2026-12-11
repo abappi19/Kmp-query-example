@@ -1,5 +1,6 @@
 package com.github.abappi19.kmp_query_example.feature.products.presentation
 
+import com.github.abappi19.kmp_query_example.core.query.rememberLoadMore
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -128,9 +129,7 @@ fun ProductListPane(viewModel: ProductsViewModel, notify: (String) -> Unit, sele
                     }
                 }
                 // Load the next page a little before the user hits the bottom.
-                LaunchedEffect(nearEnd, products.size) {
-                    if (nearEnd && feed.hasNextPage) feed.fetchNextPage()
-                }
+                val online = rememberLoadMore(feed, nearEnd, products.size)
 
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 170.dp),
@@ -147,6 +146,8 @@ fun ProductListPane(viewModel: ProductsViewModel, notify: (String) -> Unit, sele
                         Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                             when {
                                 loadingMore -> CircularProgressIndicator()
+                                !online && feed.hasNextPage ->
+                                    Text("You're offline. More will load when you're back.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 state.isError && feed.hasNextPage -> TextButton(onClick = feed::fetchNextPage) {
                                     Text("Couldn't load more. Try again")
                                 }

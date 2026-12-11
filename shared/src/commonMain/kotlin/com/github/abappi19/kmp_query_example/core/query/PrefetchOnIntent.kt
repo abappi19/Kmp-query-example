@@ -6,6 +6,7 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import com.github.abappi19.kmp_query_example.core.network.Connectivity
 import kotlinx.coroutines.flow.filter
 
 /**
@@ -20,7 +21,9 @@ fun rememberPrefetchOnIntent(key: Any?, enabled: Boolean = true, prefetch: suspe
         if (!enabled) return@LaunchedEffect
         interactions.interactions
             .filter { it is HoverInteraction.Enter || it is PressInteraction.Press }
-            .collect { prefetch() }
+            // Offline, a prefetch would just queue a paused fetch for every card the mouse passes,
+            // and they'd all fire at once on reconnect. Not worth it for a "maybe they'll click".
+            .collect { if (Connectivity.online.value) prefetch() }
     }
     return interactions
 }
