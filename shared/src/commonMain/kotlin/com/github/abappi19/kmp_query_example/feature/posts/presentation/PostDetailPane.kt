@@ -21,6 +21,18 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.alpha
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.github.abappi19.kmp_query_example.feature.posts.domain.rememberAddComment
+import com.github.abappi19.kmp_query_example.feature.posts.domain.rememberLikePost
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,6 +51,10 @@ fun PostDetailPane(id: Int, showBack: Boolean, onBack: () -> Unit) {
     val result = rememberPost(id)
     val post = result.state.data
     val comments = rememberComments(id)
+    val like = rememberLikePost()
+    val addComment = rememberAddComment(id)
+    val commentState by addComment.state.collectAsStateWithLifecycle()
+    var draft by rememberSaveable(id) { mutableStateOf("") }
 
     Scaffold(
         topBar = {
@@ -47,7 +63,27 @@ fun PostDetailPane(id: Int, showBack: Boolean, onBack: () -> Unit) {
                 navigationIcon = {
                     if (showBack) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
                 },
+                actions = {
+                    if (post != null) IconButton(onClick = { like.mutate(post) }) { Icon(Icons.Filled.Favorite, "Like") }
+                },
             )
+        },
+        bottomBar = {
+            if (post != null) {
+                Column(Modifier.padding(12.dp).imePadding()) {
+                    if (commentState.isError) Text("Couldn't post that comment, so we took it back.", color = MaterialTheme.colorScheme.error)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(draft, { draft = it }, Modifier.weight(1f), placeholder = { Text("Write a comment") })
+                        IconButton(
+                            enabled = draft.isNotBlank(),
+                            onClick = {
+                                addComment.mutate(draft.trim())
+                                draft = ""
+                            },
+                        ) { Icon(Icons.AutoMirrored.Filled.Send, "Send") }
+                    }
+                }
+            }
         },
     ) { padding ->
         when {
@@ -70,7 +106,8 @@ fun PostDetailPane(id: Int, showBack: Boolean, onBack: () -> Unit) {
                     list == null -> item { CircularProgressIndicator(Modifier.size(24.dp)) }
                     list.isEmpty() -> item { Text("No comments yet", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     else -> items(list, key = { it.id }) { comment ->
-                        Column {
+                        // The negative id is our optimistic row, still on its way to the server.
+                        Column(Modifier.alpha(if (comment.id < 0) 0.5f else 1f)) {
                             Text(comment.user.fullName, style = MaterialTheme.typography.labelLarge)
                             Text(comment.body, style = MaterialTheme.typography.bodyMedium)
                             HorizontalDivider(Modifier.padding(top = 12.dp))
