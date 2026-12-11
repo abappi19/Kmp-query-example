@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +48,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.abappi19.kmp_query_example.core.designsystem.components.ErrorBox
+import com.github.abappi19.kmp_query_example.core.designsystem.components.HeaderAction
+import com.github.abappi19.kmp_query_example.core.designsystem.components.ScreenHeader
 import com.github.abappi19.kmp_query_example.core.designsystem.components.LoadingBox
 import com.github.abappi19.kmp_query_example.core.designsystem.components.MessageBox
 import com.github.abappi19.kmp_query_example.feature.products.domain.rememberCategories
@@ -78,18 +81,15 @@ fun ProductListPane(viewModel: ProductsViewModel, notify: (String) -> Unit, sele
 
     Scaffold(
         topBar = {
-            Column {
-                TopAppBar(
-                    title = { Text("Products") },
-                    actions = {
-                        // Counts every products query fetching and every product mutation running.
-                        if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        // Marks everything under "products" stale and refetches what's on screen.
-                        IconButton(onClick = { client.invalidateQueries(QueryKeys.products.all) }) {
-                            Icon(Icons.Filled.Refresh, "Refresh")
-                        }
-                    },
-                )
+            ScreenHeader(
+                title = "Products",
+                subtitle = state.data?.pages?.firstOrNull()?.total?.let { "$it items" },
+                actions = {
+                    // Marks everything under "products" stale and refetches what's on screen. It
+                    // spins while any products query is fetching or any product mutation is running.
+                    HeaderAction(Icons.Filled.Refresh, "Refresh", busy = busy, onClick = { client.invalidateQueries(QueryKeys.products.all) })
+                },
+            ) {
                 ProductFilters(
                     searchText = viewModel.searchText,
                     onSearchChange = viewModel::onSearchChange,
@@ -102,6 +102,8 @@ fun ProductListPane(viewModel: ProductsViewModel, notify: (String) -> Unit, sele
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { adding = true },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                 icon = { Icon(Icons.Filled.Add, null) },
                 text = { Text("Add product") },
             )
@@ -133,9 +135,10 @@ fun ProductListPane(viewModel: ProductsViewModel, notify: (String) -> Unit, sele
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 170.dp),
                     state = grid,
-                    contentPadding = PaddingValues(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    // Extra room at the bottom so the last row isn't stuck under the Add button.
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
                     items(products, key = { it.id }) { product ->
                         ProductCard(product, selected = product.id == selectedId, onClick = { onOpen(product.id) })
