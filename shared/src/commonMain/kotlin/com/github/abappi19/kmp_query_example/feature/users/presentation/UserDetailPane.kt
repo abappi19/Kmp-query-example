@@ -1,5 +1,6 @@
 package com.github.abappi19.kmp_query_example.feature.users.presentation
 
+import com.github.abappi19.kmp_query_example.core.designsystem.components.InlineLoading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -61,7 +62,7 @@ fun UserDetailPane(id: Int, showBack: Boolean, onBack: () -> Unit) {
                 val list = posts.state.data?.posts
                 when {
                     list == null && posts.state.isError -> item { Text("Couldn't load posts", color = MaterialTheme.colorScheme.error) }
-                    list == null -> item { CircularProgressIndicator(Modifier.size(24.dp)) }
+                    list == null -> item { InlineLoading() }
                     list.isEmpty() -> item { Text("No posts yet", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     else -> items(list, key = { it.id }) { post ->
                         Column {

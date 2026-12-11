@@ -1,5 +1,6 @@
 package com.github.abappi19.kmp_query_example.feature.posts.presentation
 
+import com.github.abappi19.kmp_query_example.core.designsystem.components.InlineLoading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -103,7 +104,7 @@ fun PostDetailPane(id: Int, showBack: Boolean, onBack: () -> Unit) {
                 val list = comments.state.data?.comments
                 when {
                     list == null && comments.state.isError -> item { Text("Couldn't load comments", color = MaterialTheme.colorScheme.error) }
-                    list == null -> item { CircularProgressIndicator(Modifier.size(24.dp)) }
+                    list == null -> item { InlineLoading() }
                     list.isEmpty() -> item { Text("No comments yet", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     else -> items(list, key = { it.id }) { comment ->
                         // The negative id is our optimistic row, still on its way to the server.
@@ -127,7 +128,7 @@ private fun Author(userId: Int) {
     val user = rememberUser(userId).state.data
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (user == null) {
-            CircularProgressIndicator(Modifier.size(40.dp))
+            InlineLoading()
         } else {
             AsyncImage(user.image, user.name, Modifier.size(40.dp).clip(CircleShape))
             Column {
