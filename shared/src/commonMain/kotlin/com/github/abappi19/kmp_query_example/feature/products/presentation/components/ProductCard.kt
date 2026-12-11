@@ -36,6 +36,7 @@ fun ProductCard(product: ProductSummary, selected: Boolean, onClick: () -> Unit,
     // Start loading the detail as soon as the pointer hovers (desktop, web) or a finger goes down
     // (touch). By the time the click lands the data is usually already in the cache.
     LaunchedEffect(interactions, product.id) {
+        if (product.id < 0) return@LaunchedEffect // still being saved, there's nothing to fetch yet
         interactions.interactions
             .filter { it is HoverInteraction.Enter || it is PressInteraction.Press }
             .collect { client.prefetchProduct(product.id) }
@@ -43,6 +44,7 @@ fun ProductCard(product: ProductSummary, selected: Boolean, onClick: () -> Unit,
 
     Card(
         onClick = onClick,
+        enabled = product.id >= 0,
         interactionSource = interactions,
         modifier = modifier.hoverable(interactions),
         colors = if (selected) {

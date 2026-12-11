@@ -28,6 +28,20 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.github.abappi19.kmp_query_example.feature.products.data.model.ProductDraft
+import com.github.abappi19.kmp_query_example.feature.products.domain.ProductEdit
+import com.github.abappi19.kmp_query_example.feature.products.domain.rememberCategories
+import com.github.abappi19.kmp_query_example.feature.products.domain.rememberDeleteProduct
+import com.github.abappi19.kmp_query_example.feature.products.domain.rememberUpdateProduct
+import com.github.abappi19.kmp_query_example.feature.products.presentation.components.ProductEditorDialog
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,10 +56,38 @@ import com.github.abappi19.kmp_query_example.feature.products.domain.rememberPro
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProductDetailPane(id: Int, showBack: Boolean, onBack: () -> Unit) {
+fun ProductDetailPane(id: Int, showBack: Boolean, onBack: () -> Unit, notify: (String) -> Unit) {
     val result = rememberProduct(id)
     val state = result.state
     val product = state.data
+    val categories = rememberCategories().state.data.orEmpty()
+    val update = rememberUpdateProduct()
+    val delete = rememberDeleteProduct()
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+
+    if (editing && product != null) {
+        ProductEditorDialog("Edit product", product.toDraft(), categories, onDismiss = { editing = false }) { draft ->
+            editing = false
+            update.mutate(ProductEdit(id, draft), onError = { notify("Couldn't save, so we put the old details back") })
+        }
+    }
+    if (confirmDelete && product != null) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Delete ${product.title}?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    // Optimistic: the card disappears and we leave right away. If the request
+                    // fails, the card comes back and we say so.
+                    delete.mutate(id, onSuccess = { notify("Deleted ${product.title}") }, onError = { notify("Couldn't delete ${product.title}") })
+                    onBack()
+                }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -53,6 +95,12 @@ fun ProductDetailPane(id: Int, showBack: Boolean, onBack: () -> Unit) {
                 title = { Text(product?.title.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     if (showBack) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+                },
+                actions = {
+                    if (product != null) {
+                        IconButton(onClick = { editing = true }) { Icon(Icons.Filled.Edit, "Edit") }
+                        IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, "Delete") }
+                    }
                 },
             )
         },
@@ -68,6 +116,8 @@ fun ProductDetailPane(id: Int, showBack: Boolean, onBack: () -> Unit) {
         }
     }
 }
+
+private fun Product.toDraft() = ProductDraft(title, price, description, category)
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable

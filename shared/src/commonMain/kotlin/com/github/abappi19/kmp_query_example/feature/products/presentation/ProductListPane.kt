@@ -24,6 +24,22 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.github.abappi19.kmp_query_example.core.query.QueryKeys
+import com.github.abappi19.kmp_query_example.feature.products.domain.rememberAddProduct
+import com.github.abappi19.kmp_query_example.feature.products.presentation.components.ProductEditorDialog
+import dev.axonpack.kmpquery.compose.LocalQueryClient
+import dev.axonpack.kmpquery.compose.rememberIsFetching
+import dev.axonpack.kmpquery.compose.rememberIsMutating
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -38,18 +54,39 @@ import com.github.abappi19.kmp_query_example.feature.products.presentation.compo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProductListPane(viewModel: ProductsViewModel, selectedId: Int?, onOpen: (Int) -> Unit) {
+fun ProductListPane(viewModel: ProductsViewModel, notify: (String) -> Unit, selectedId: Int?, onOpen: (Int) -> Unit) {
+    val client = LocalQueryClient.current
     val filter = viewModel.filter
     val categories = rememberCategories().state.data.orEmpty()
     val feed = rememberProductFeed(filter)
     val state by feed.state.collectAsStateWithLifecycle()
     val loadingMore by feed.isFetchingNextPage.collectAsStateWithLifecycle()
     val products = remember(state.data) { state.data?.pages?.flatMap { it.products }.orEmpty() }
+    val busy = rememberIsFetching(QueryKeys.products.all) + rememberIsMutating(QueryKeys.products.all) > 0
+    val addProduct = rememberAddProduct()
+    var adding by rememberSaveable { mutableStateOf(false) }
+
+    if (adding) {
+        ProductEditorDialog("New product", initial = null, categories, onDismiss = { adding = false }) { draft ->
+            adding = false
+            addProduct.mutate(draft, onSuccess = { notify("Added ${it.title}") }, onError = { notify("Couldn't add ${draft.title}") })
+        }
+    }
 
     Scaffold(
         topBar = {
             Column {
-                TopAppBar(title = { Text("Products") })
+                TopAppBar(
+                    title = { Text("Products") },
+                    actions = {
+                        // Counts every products query fetching and every product mutation running.
+                        if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        // Marks everything under "products" stale and refetches what's on screen.
+                        IconButton(onClick = { client.invalidateQueries(QueryKeys.products.all) }) {
+                            Icon(Icons.Filled.Refresh, "Refresh")
+                        }
+                    },
+                )
                 ProductFilters(
                     searchText = viewModel.searchText,
                     onSearchChange = viewModel::onSearchChange,
@@ -58,6 +95,13 @@ fun ProductListPane(viewModel: ProductsViewModel, selectedId: Int?, onOpen: (Int
                     onCategorySelected = viewModel::onCategorySelected,
                 )
             }
+        },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = { adding = true },
+                icon = { Icon(Icons.Filled.Add, null) },
+                text = { Text("Add product") },
+            )
         },
     ) { padding ->
         when {

@@ -6,6 +6,7 @@ import dev.axonpack.kmpquery.QueryKey
 
 class ProductKeys(prefix: QueryKey) : KeyGroup(prefix) {
     val feed by keyWith<ProductFilter>()    // ["products", "feed", ProductFilter(...)]
+    val allFeeds = keyOf("feed")            // ["products", "feed"], every filter at once
     val categories by key()                 // ["products", "categories"]
     val detail by keyWith<Int>()            // ["products", "detail", id]
 }
