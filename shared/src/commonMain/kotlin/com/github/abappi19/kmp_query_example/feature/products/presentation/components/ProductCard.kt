@@ -2,9 +2,6 @@ package com.github.abappi19.kmp_query_example.feature.products.presentation.comp
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
-import androidx.compose.foundation.interaction.HoverInteraction
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,8 +11,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
@@ -23,28 +18,21 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.github.abappi19.kmp_query_example.core.designsystem.formatPrice
 import com.github.abappi19.kmp_query_example.core.designsystem.formatRating
+import com.github.abappi19.kmp_query_example.core.query.rememberPrefetchOnIntent
 import com.github.abappi19.kmp_query_example.feature.products.data.model.ProductSummary
 import com.github.abappi19.kmp_query_example.feature.products.domain.prefetchProduct
 import dev.axonpack.kmpquery.compose.LocalQueryClient
-import kotlinx.coroutines.flow.filter
 
 @Composable
 fun ProductCard(product: ProductSummary, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val client = LocalQueryClient.current
-    val interactions = remember { MutableInteractionSource() }
-
-    // Start loading the detail as soon as the pointer hovers (desktop, web) or a finger goes down
-    // (touch). By the time the click lands the data is usually already in the cache.
-    LaunchedEffect(interactions, product.id) {
-        if (product.id < 0) return@LaunchedEffect // still being saved, there's nothing to fetch yet
-        interactions.interactions
-            .filter { it is HoverInteraction.Enter || it is PressInteraction.Press }
-            .collect { client.prefetchProduct(product.id) }
-    }
+    // A negative id is the "saving" card from an optimistic add, so there's nothing to fetch yet.
+    val saved = product.id >= 0
+    val interactions = rememberPrefetchOnIntent(product.id, enabled = saved) { client.prefetchProduct(product.id) }
 
     Card(
         onClick = onClick,
-        enabled = product.id >= 0,
+        enabled = saved,
         interactionSource = interactions,
         modifier = modifier.hoverable(interactions),
         colors = if (selected) {
