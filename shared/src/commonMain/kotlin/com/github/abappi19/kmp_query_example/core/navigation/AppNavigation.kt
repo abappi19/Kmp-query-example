@@ -27,6 +27,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -100,13 +104,37 @@ fun AppNavigation() {
             }
         },
     ) {
-        NavHost(navController, startDestination = ProductsRoute) {
+        // Slide toward the tab you picked: sideways along the bottom bar, up or down along the sidebar.
+        val vertical = rail
+        NavHost(
+            navController,
+            startDestination = ProductsRoute,
+            enterTransition = { slideIntoContainer(tabDirection(initialState, targetState, vertical)) + fadeIn() },
+            exitTransition = { slideOutOfContainer(tabDirection(initialState, targetState, vertical)) + fadeOut() },
+            popEnterTransition = { slideIntoContainer(tabDirection(initialState, targetState, vertical)) + fadeIn() },
+            popExitTransition = { slideOutOfContainer(tabDirection(initialState, targetState, vertical)) + fadeOut() },
+        ) {
             composable<ProductsRoute> { ProductsScreen() }
             composable<UsersRoute> { UsersScreen() }
             composable<PostsRoute> { PostsScreen() }
             composable<RecipesRoute> { RecipesScreen() }
             composable<CacheRoute> { CacheScreen() }
         }
+    }
+}
+
+private fun NavBackStackEntry.tabIndex(): Int =
+    TopLevelDestination.entries.indexOfFirst { tab -> destination.hierarchy.any { it.hasRoute(tab.route::class) } }
+
+// Moving to a tab further along (right in the bottom bar, lower in the sidebar) pushes the
+// screens left (or up); moving back pushes them the other way.
+private fun tabDirection(from: NavBackStackEntry, to: NavBackStackEntry, vertical: Boolean): SlideDirection {
+    val forward = to.tabIndex() >= from.tabIndex()
+    return when {
+        vertical && forward -> SlideDirection.Up
+        vertical -> SlideDirection.Down
+        forward -> SlideDirection.Left
+        else -> SlideDirection.Right
     }
 }
 
