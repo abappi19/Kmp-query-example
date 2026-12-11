@@ -145,9 +145,9 @@ fun ProductListPane(viewModel: ProductsViewModel, notify: (String) -> Unit, sele
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                             when {
-                                loadingMore -> CircularProgressIndicator()
                                 !online && feed.hasNextPage ->
                                     Text("You're offline. More will load when you're back.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                loadingMore -> CircularProgressIndicator()
                                 state.isError && feed.hasNextPage -> TextButton(onClick = feed::fetchNextPage) {
                                     Text("Couldn't load more. Try again")
                                 }

@@ -9,18 +9,14 @@ import dev.axonpack.kmpquery.InfiniteQuery
 
 /**
  * Loads the next page of [feed] while the list is [nearEnd], and returns whether we're online so
- * the footer can say why nothing more is coming.
- *
- * Only online: in kmp-query 2.1.0, fetchNextPage() calls the page fetcher directly instead of
- * pausing while offline like every other fetch does, so it would load straight through
- * "Pretend I'm offline". When the connection comes back this runs again and carries on.
- * ponytail: drop the online check once the library pauses page loads itself.
+ * the footer can say why nothing more is coming. Offline, fetchNextPage() pauses and picks up again
+ * when the connection comes back.
  */
 @Composable
 fun rememberLoadMore(feed: InfiniteQuery<*, *>, nearEnd: Boolean, loaded: Int): Boolean {
     val online by Connectivity.online.collectAsStateWithLifecycle()
-    LaunchedEffect(nearEnd, loaded, online) {
-        if (online && nearEnd && feed.hasNextPage) feed.fetchNextPage()
+    LaunchedEffect(nearEnd, loaded) {
+        if (nearEnd && feed.hasNextPage) feed.fetchNextPage()
     }
     return online
 }
