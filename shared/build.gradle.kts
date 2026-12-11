@@ -91,6 +91,7 @@ kotlin {
             implementation(libs.compose.adaptive.navigation.suite)
             implementation(libs.compose.material.icons.core)
             implementation(libs.navigation.compose)
+            implementation(libs.navigationevent.compose)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

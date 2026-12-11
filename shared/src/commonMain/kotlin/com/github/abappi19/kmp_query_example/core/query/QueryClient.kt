@@ -5,6 +5,7 @@ import dev.axonpack.kmpquery.QueryClient
 import dev.axonpack.kmpquery.QueryOptions
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 // ponytail: always online for now. Swap in a real network monitor per platform when offline mode matters.
@@ -16,4 +17,7 @@ val queryClient = QueryClient(
     defaultOptions = QueryOptions(staleTime = 30.seconds, retry = 2),
     persistence = Persistence(SettingsPersistor(), buster = "v1", maxAge = 7.days),
     online = isOnline,
-)
+).apply {
+    // The catalogue barely changes, so anything under "products" stays fresh for a while.
+    setQueryDefaults(QueryKeys.products.all) { staleTime = 5.minutes }
+}
