@@ -16,6 +16,7 @@ import dev.axonpack.kmpquery.compose.LocalQueryClient
 import dev.axonpack.kmpquery.compose.QueryResult
 import dev.axonpack.kmpquery.compose.rememberInfiniteQuery
 import dev.axonpack.kmpquery.compose.rememberQuery
+import dev.axonpack.kmpquery.keepPreviousData
 import dev.axonpack.kmpquery.persist
 import kotlin.time.Duration.Companion.days
 
@@ -32,7 +33,11 @@ fun rememberProductFeed(filter: ProductFilter): InfiniteQuery<ProductPage, Int> 
     LocalQueryClient.current.rememberInfiniteQuery(
         QueryKeys.products.feed(filter),
         feedPaging,
-        { if (filter.query.isEmpty()) persist<InfiniteData<ProductPage, Int>>() },
+        {
+            if (filter.query.isEmpty()) persist<InfiniteData<ProductPage, Int>>()
+            // While a new search or category loads, keep showing the old grid instead of a spinner.
+            placeholderData = keepPreviousData
+        },
     ) { skip -> ProductApi.page(filter, skip) }
 
 // Categories hardly ever change, so we keep them for a day and on disk.

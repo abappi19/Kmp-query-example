@@ -38,10 +38,12 @@ import com.github.abappi19.kmp_query_example.core.query.QueryKeys
 import com.github.abappi19.kmp_query_example.feature.products.domain.rememberAddProduct
 import com.github.abappi19.kmp_query_example.feature.products.presentation.components.ProductEditorDialog
 import dev.axonpack.kmpquery.compose.LocalQueryClient
+import dev.axonpack.kmpquery.compose.collectState
 import dev.axonpack.kmpquery.compose.rememberIsFetching
 import dev.axonpack.kmpquery.compose.rememberIsMutating
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.abappi19.kmp_query_example.core.designsystem.components.ErrorBox
@@ -59,7 +61,8 @@ fun ProductListPane(viewModel: ProductsViewModel, notify: (String) -> Unit, sele
     val filter = viewModel.filter
     val categories = rememberCategories().state.data.orEmpty()
     val feed = rememberProductFeed(filter)
-    val state by feed.state.collectAsStateWithLifecycle()
+    // collectState() applies the placeholder: the previous filter's pages while this one loads.
+    val state by feed.collectState()
     val loadingMore by feed.isFetchingNextPage.collectAsStateWithLifecycle()
     val products = remember(state.data) { state.data?.pages?.flatMap { it.products }.orEmpty() }
     val busy = rememberIsFetching(QueryKeys.products.all) + rememberIsMutating(QueryKeys.products.all) > 0
@@ -112,7 +115,8 @@ fun ProductListPane(viewModel: ProductsViewModel, notify: (String) -> Unit, sele
                 // Pulling reloads every page we've loaded so far, in order.
                 isRefreshing = state.isRefetching,
                 onRefresh = feed::refetch,
-                modifier = Modifier.padding(padding).fillMaxSize(),
+                // Dim the old results while the new filter is still on its way.
+                modifier = Modifier.padding(padding).fillMaxSize().alpha(if (state.isPlaceholderData) 0.5f else 1f),
             ) {
                 val grid = rememberLazyGridState()
                 val nearEnd by remember {
