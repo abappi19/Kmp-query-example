@@ -5,11 +5,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
@@ -66,20 +69,34 @@ fun AppNavigation() {
         primaryActionContent = { if (rail) Brand(expanded = type == NavigationSuiteType.WideNavigationRailExpanded) },
         navigationItems = {
             TopLevelDestination.entries.forEach { destination ->
-                NavigationSuiteItem(
-                    navigationSuiteType = type,
-                    selected = current?.hierarchy?.any { it.hasRoute(destination.route::class) } == true,
-                    onClick = {
-                        navController.navigate(destination.route) {
-                            // Each tab keeps its own back stack and scroll position.
-                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                    icon = { Icon(destination.icon, contentDescription = null) },
-                    label = { Text(destination.label) },
-                )
+                val selected = current?.hierarchy?.any { it.hasRoute(destination.route::class) } == true
+                val open = {
+                    navController.navigate(destination.route) {
+                        // Each tab keeps its own back stack and scroll position.
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
+                if (type == NavigationSuiteType.WideNavigationRailExpanded) {
+                    // Wide windows get a proper sidebar: full-width rows with the label next to the icon.
+                    NavigationDrawerItem(
+                        selected = selected,
+                        onClick = open,
+                        icon = { Icon(destination.icon, contentDescription = null) },
+                        label = { Text(destination.label) },
+                        modifier = Modifier.width(SIDEBAR_WIDTH).padding(horizontal = 12.dp),
+                        colors = NavigationDrawerItemDefaults.colors(unselectedContainerColor = backdrop),
+                    )
+                } else {
+                    NavigationSuiteItem(
+                        navigationSuiteType = type,
+                        selected = selected,
+                        onClick = open,
+                        icon = { Icon(destination.icon, contentDescription = null) },
+                        label = { Text(destination.label) },
+                    )
+                }
             }
         },
     ) {
@@ -92,6 +109,8 @@ fun AppNavigation() {
         }
     }
 }
+
+private val SIDEBAR_WIDTH = 248.dp
 
 @Composable
 private fun Brand(expanded: Boolean) = Row(
