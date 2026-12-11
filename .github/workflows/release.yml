@@ -68,11 +68,18 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - name: Build the installer
-        run: ./gradlew :desktopApp:packageDistributionForCurrentOS -PappVersion="${GITHUB_REF_NAME#v}"
+        run: |
+          ./gradlew :desktopApp:packageDistributionForCurrentOS -PappVersion="${GITHUB_REF_NAME#v}"
+          # Just the installer files, flat. The build folder also holds a .app bundle (a folder) on macOS.
+          shopt -s nullglob
+          mkdir -p out
+          cp desktopApp/build/compose/binaries/main/*/*.{dmg,msi,deb} out/
+          ls -la out
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.os }}
-          path: desktopApp/build/compose/binaries/main/*/*.*
+          path: out/*
+          if-no-files-found: error
 
   release:
     needs: [android, web, desktop]
