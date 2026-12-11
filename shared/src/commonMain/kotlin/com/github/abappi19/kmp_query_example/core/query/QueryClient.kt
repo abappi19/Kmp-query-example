@@ -3,6 +3,7 @@ package com.github.abappi19.kmp_query_example.core.query
 import dev.axonpack.kmpquery.Persistence
 import dev.axonpack.kmpquery.QueryClient
 import dev.axonpack.kmpquery.QueryOptions
+import io.ktor.client.plugins.ClientRequestException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -15,7 +16,11 @@ val isOnline = MutableStateFlow(true)
 // One cache for the whole app. Bump the buster whenever a persisted model changes shape,
 // otherwise old JSON on disk would fail to decode (kmp-query drops it, but cleanly is nicer).
 val queryClient = QueryClient(
-    defaultOptions = QueryOptions(staleTime = 30.seconds, retry = 2),
+    defaultOptions = QueryOptions(staleTime = 30.seconds).apply {
+        // Retry network hiccups and server errors twice, but a 4xx (bad id, bad request) will
+        // never succeed on a second try, so fail fast and show the error.
+        shouldRetry = { failures, error -> error !is ClientRequestException && failures < 2 }
+    },
     persistence = Persistence(SettingsPersistor(), buster = "v1", maxAge = 7.days),
     online = isOnline,
 ).apply {
