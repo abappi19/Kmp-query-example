@@ -4,11 +4,11 @@ A Compose Multiplatform app that shows off [kmp-query](https://github.com/axonpa
 TanStack Query style library for Kotlin Multiplatform. It runs on Android, iOS, desktop (Windows,
 macOS, Linux) and the web, and talks to the free [dummyjson](https://dummyjson.com) API.
 
-**Try it in your browser:** https://abappi19.github.io/Kmpqueryexample/
+**Try it in your browser:** https://abappi19.github.io/Kmp-query-example/
 
 ## Download
 
-Every [release](https://github.com/abappi19/Kmpqueryexample/releases/latest) has:
+Every [release](https://github.com/abappi19/Kmp-query-example/releases/latest) has:
 
 | Platform | File | Notes |
 |---|---|---|
