@@ -29,8 +29,9 @@ private val feedPaging = InfiniteOptions<ProductPage, Int>(initialPageParam = 0)
 // away while kmp-query quietly refetches it. One-off searches stay in memory and get garbage
 // collected, otherwise storage would fill up with every word anyone ever typed.
 @Composable
-fun rememberProductFeed(filter: ProductFilter): InfiniteQuery<ProductPage, Int> =
-    LocalQueryClient.current.rememberInfiniteQuery(
+fun rememberProductFeed(filter: ProductFilter): InfiniteQuery<ProductPage, Int> {
+    val client = LocalQueryClient.current
+    return client.rememberInfiniteQuery(
         QueryKeys.products.feed(filter),
         feedPaging,
         {
@@ -38,7 +39,8 @@ fun rememberProductFeed(filter: ProductFilter): InfiniteQuery<ProductPage, Int> 
             // While a new search or category loads, keep showing the old grid instead of a spinner.
             placeholderData = keepPreviousData
         },
-    ) { skip -> ProductApi.page(filter, skip) }
+    ) { skip -> productEdits.read(client).applyTo(filter, ProductApi.page(filter, skip)) }
+}
 
 // Categories hardly ever change, so we keep them for a day and on disk.
 @Composable
@@ -55,9 +57,16 @@ private val detailOptions: QueryOptions.() -> Unit = { persist<Product>() }
 
 @Composable
 fun rememberProduct(id: Int): QueryResult<Product> =
-    rememberQuery(QueryKeys.products.detail(id), detailOptions) { ProductApi.product(id) }
+    LocalQueryClient.current.let { client -> rememberQuery(QueryKeys.products.detail(id), detailOptions) { client.loadProduct(id) } }
+
+// A product you added only exists on this device, so dummyjson is never asked for it. Server
+// products get your edits laid on top.
+private suspend fun QueryClient.loadProduct(id: Int): Product {
+    val edits = productEdits.read(this)
+    return edits.added(id) ?: edits.applyTo(ProductApi.product(id))
+}
 
 // Warm the cache before the user lands on the detail. Fresh data is left alone, so calling this
 // on every hover is cheap.
 suspend fun QueryClient.prefetchProduct(id: Int) =
-    prefetchQuery(QueryKeys.products.detail(id), detailOptions) { ProductApi.product(id) }
+    prefetchQuery(QueryKeys.products.detail(id), detailOptions) { loadProduct(id) }

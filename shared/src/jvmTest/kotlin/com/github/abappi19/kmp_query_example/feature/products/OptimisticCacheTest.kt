@@ -11,6 +11,7 @@ import com.github.abappi19.kmp_query_example.feature.products.domain.restore
 import com.github.abappi19.kmp_query_example.feature.products.domain.snapshot
 import dev.axonpack.kmpquery.InfiniteData
 import dev.axonpack.kmpquery.QueryClient
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -21,7 +22,7 @@ class OptimisticCacheTest {
     private fun page(vararg ids: Int) = ProductPage(ids.map(::item), total = 100, skip = 0, limit = 20)
 
     @Test
-    fun editsEveryFeedThenRollsBack() {
+    fun editsEveryFeedThenRollsBack() = runBlocking {
         val client = QueryClient()
         val all = QueryKeys.products.feed(ProductFilter())
         val beauty = QueryKeys.products.feed(ProductFilter(category = "beauty"))

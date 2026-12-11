@@ -21,17 +21,20 @@ data class ProductEdit(val id: Int, val draft: ProductDraft)
 
 // Every write below is optimistic: the screen changes straight away, and if the request fails we
 // put back exactly what was there before. This is what onMutate hands to onError as the context.
-internal class Snapshot(val detail: Pair<QueryKey, Product?>?, val feeds: List<Pair<QueryKey, Feed?>>)
+// The local edits are part of the snapshot too, so a failed write leaves no trace anywhere.
+internal class Snapshot(val detail: Pair<QueryKey, Product?>?, val feeds: List<Pair<QueryKey, Feed?>>, val edits: ProductEdits? = null)
 
-internal fun QueryClient.snapshot(detailId: Int? = null) = Snapshot(
+internal suspend fun QueryClient.snapshot(detailId: Int? = null) = Snapshot(
     detail = detailId?.let { QueryKeys.products.detail(it) }?.let { it to getQueryData<Product>(it) },
     feeds = getQueriesData<Feed>(QueryKeys.products.allFeeds),
+    edits = productEdits.read(this),
 )
 
-internal fun QueryClient.restore(context: Any?) {
+internal suspend fun QueryClient.restore(context: Any?) {
     val snapshot = context as? Snapshot ?: return
     snapshot.detail?.let { (key, data) -> if (data != null) setQueryData(key, data) }
     snapshot.feeds.forEach { (key, data) -> if (data != null) setQueryData(key, data) }
+    snapshot.edits?.let { before -> productEdits.update(this) { before } }
 }
 
 // Rewrites the product cards on every page of every cached feed (all, each category, each search).
@@ -42,8 +45,6 @@ internal fun QueryClient.prepend(queryKey: QueryKey, product: ProductSummary) =
     setQueriesData<Feed?>(queryKey) { feed ->
         feed?.copy(pages = feed.pages.mapIndexed { i, page -> if (i == 0) page.copy(products = listOf(product) + page.products) else page })
     }
-
-private fun Product.toSummary() = ProductSummary(id, title, price, thumbnail, rating, category, brand, discountPercentage)
 
 @Composable
 fun rememberUpdateProduct(): Mutation<ProductEdit, Product> {
@@ -59,12 +60,16 @@ fun rememberUpdateProduct(): Mutation<ProductEdit, Product> {
                     )
                 }
                 client.editFeeds { list -> list.map { if (it.id == id) it.copy(title = draft.title, price = draft.price) else it } }
+                // Remember it, so the next refetch doesn't bring back the server's old copy.
+                productEdits.update(client) { it.edit(id, draft) }
             }
         }
-        // The server's answer is the truth, so it replaces our optimistic guess.
         onSuccess = { saved, _, _ -> client.setQueryData(QueryKeys.products.detail(saved.id), saved) }
         onError = { _, _, context -> client.restore(context) }
-    }) { (id, draft) -> ProductApi.update(id, draft) }
+    }) { (id, draft) ->
+        // dummyjson has never heard of products you added, so those are only edited here.
+        if (isLocalProduct(id)) productEdits.read(client).added(id) ?: error("Product $id is gone") else ProductApi.update(id, draft)
+    }
 }
 
 @Composable
@@ -73,12 +78,22 @@ fun rememberDeleteProduct(): Mutation<Int, Product> {
     return rememberMutation({
         mutationKey = QueryKeys.products.all
         onMutate = { id ->
-            client.snapshot(id).also { client.editFeeds { list -> list.filterNot { it.id == id } } }
+            client.snapshot(id).also {
+                client.editFeeds { list -> list.filterNot { it.id == id } }
+                productEdits.update(client) { it.delete(id) }
+            }
         }
         // Gone for good: drop the detail from memory and from disk.
         onSuccess = { _, id, _ -> client.removeQueries(QueryKeys.products.detail(id)) }
         onError = { _, _, context -> client.restore(context) }
-    }) { id -> ProductApi.delete(id) }
+    }) { id ->
+        // Your own products were never on the server, so there's nothing to tell it.
+        if (isLocalProduct(id)) {
+            client.getQueryData<Product>(QueryKeys.products.detail(id)) ?: Product(id, title = "", description = "", category = "", price = 0.0)
+        } else {
+            ProductApi.delete(id)
+        }
+    }
 }
 
 private const val SAVING_ID = -1
@@ -97,11 +112,15 @@ fun rememberAddProduct(): Mutation<ProductDraft, Product> {
                 client.prepend(allProducts, saving)
             }
         }
-        onSuccess = { created, _, _ ->
-            client.setQueryData(QueryKeys.products.detail(created.id), created)
-            // dummyjson hands out the same id for every add, so a second add replaces the first.
-            client.editFeeds(allProducts) { list -> list.filterNot { it.id == SAVING_ID || it.id == created.id } }
-            client.prepend(allProducts, created.toSummary())
+        onSuccess = { created, draft, _ ->
+            // dummyjson hands out the same id for every add and then forgets the product. Give it
+            // an id of its own and keep it in the local edits, so it survives refetches and restarts.
+            var mine = created
+            productEdits.update(client) { edits -> edits.add(created.copy(id = edits.nextId).also { mine = it }) }
+            client.setQueryData(QueryKeys.products.detail(mine.id), mine)
+            client.editFeeds { list -> list.filterNot { it.id == SAVING_ID } }
+            client.prepend(allProducts, mine.toSummary())
+            client.prepend(QueryKeys.products.feed(ProductFilter(category = draft.category)), mine.toSummary())
         }
         onError = { _, _, context -> client.restore(context) }
     }) { draft -> ProductApi.add(draft) }

@@ -9,4 +9,5 @@ class ProductKeys(prefix: QueryKey) : KeyGroup(prefix) {
     val allFeeds = keyOf("feed")            // ["products", "feed"], every filter at once
     val categories by key()                 // ["products", "categories"]
     val detail by keyWith<Int>()            // ["products", "detail", id]
+    val local by key()                      // ["products", "local"], your adds, edits and deletes, kept on this device
 }
