@@ -19,7 +19,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +39,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.github.abappi19.kmp_query_example.core.designsystem.components.Chip
 import com.github.abappi19.kmp_query_example.core.designsystem.components.ChipRow
 import com.github.abappi19.kmp_query_example.core.designsystem.components.ErrorBox
 import com.github.abappi19.kmp_query_example.core.designsystem.components.LoadingBox
@@ -102,7 +102,7 @@ fun RecipeListPane(viewModel: RecipesViewModel, selectedId: Int?, onOpen: (Int) 
                 if (!searching) {
                     ChipRow(Modifier.padding(vertical = 12.dp)) {
                         items(RecipeSort.entries) { sort ->
-                            FilterChip(selected = viewModel.sort == sort, onClick = { viewModel.sort = sort }, label = { Text(sort.label) })
+                            Chip(sort.label, viewModel.sort == sort) { viewModel.sort = sort }
                         }
                     }
                 }

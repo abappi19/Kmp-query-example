@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -27,6 +29,15 @@ fun ChipRow(modifier: Modifier = Modifier, content: LazyListScope.() -> Unit) {
         content = content,
     )
 }
+
+/**
+ * A filter chip without the hover lift. Material raises a chip 1dp on hover, and on the web canvas
+ * that shadow fills the see-through chip with grey and leaves a light box behind the label. Flat
+ * chips get the same hover tint as every other button.
+ */
+@Composable
+fun Chip(label: String, selected: Boolean, onClick: () -> Unit) =
+    FilterChip(selected = selected, onClick = onClick, label = { Text(label) }, elevation = null)
 
 /**
  * Touch already scrolls a horizontal list, but a mouse can't: the wheel only moves vertically and

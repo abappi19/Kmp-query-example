@@ -148,7 +148,7 @@ private fun ProductDetails(product: Product) {
                 Text(product.description, style = MaterialTheme.typography.bodyLarge)
                 if (product.tags.isNotEmpty()) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        product.tags.forEach { AssistChip(onClick = {}, label = { Text(it) }) }
+                        product.tags.forEach { AssistChip(onClick = {}, label = { Text(it) }, elevation = null) }
                     }
                 }
                 listOfNotNull(product.shippingInformation, product.warrantyInformation, product.returnPolicy).forEach {
