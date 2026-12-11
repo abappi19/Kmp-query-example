@@ -96,6 +96,10 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }
+        jvmTest.dependencies {
+            // Gives JVM tests a Main dispatcher, which lifecycle-aware collection needs.
+            implementation(libs.kotlinx.coroutinesSwing)
+        }
         jsMain.dependencies {
             implementation(libs.wrappers.browser)
         }
