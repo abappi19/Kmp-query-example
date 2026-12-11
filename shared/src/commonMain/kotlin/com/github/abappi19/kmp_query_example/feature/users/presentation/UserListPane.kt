@@ -1,5 +1,7 @@
 package com.github.abappi19.kmp_query_example.feature.users.presentation
 
+import com.github.abappi19.kmp_query_example.core.designsystem.components.selectableCardColors
+import com.github.abappi19.kmp_query_example.core.designsystem.components.flatCardElevation
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -111,7 +113,8 @@ private fun UserCard(user: UserSummary, selected: Boolean, onClick: () -> Unit) 
         onClick = onClick,
         interactionSource = interactions,
         modifier = Modifier.hoverable(interactions),
-        colors = if (selected) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer) else CardDefaults.cardColors(),
+        colors = selectableCardColors(selected),
+        elevation = flatCardElevation(),
     ) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             AsyncImage(user.image, user.name, Modifier.size(56.dp).clip(CircleShape))

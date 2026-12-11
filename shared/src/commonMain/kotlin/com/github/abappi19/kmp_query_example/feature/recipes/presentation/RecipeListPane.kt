@@ -1,5 +1,7 @@
 package com.github.abappi19.kmp_query_example.feature.recipes.presentation
 
+import com.github.abappi19.kmp_query_example.core.designsystem.components.selectableCardColors
+import com.github.abappi19.kmp_query_example.core.designsystem.components.flatCardElevation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -134,7 +136,8 @@ fun RecipeListPane(viewModel: RecipesViewModel, selectedId: Int?, onOpen: (Int) 
 @Composable
 private fun RecipeCard(recipe: Recipe, selected: Boolean, onClick: () -> Unit) = Card(
     onClick = onClick,
-    colors = if (selected) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer) else CardDefaults.cardColors(),
+    colors = selectableCardColors(selected),
+        elevation = flatCardElevation(),
 ) {
     AsyncImage(
         recipe.image,

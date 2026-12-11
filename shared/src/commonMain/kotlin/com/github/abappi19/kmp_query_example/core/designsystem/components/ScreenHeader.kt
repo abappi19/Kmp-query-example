@@ -18,8 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.CardColors
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -89,10 +87,4 @@ fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: Str
         unfocusedIndicatorColor = Color.Transparent,
     ),
     modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 52.dp),
-)
-
-/** Card colours for list items: a soft neutral fill, tinted with the accent when selected. */
-@Composable
-fun selectableCardColors(selected: Boolean): CardColors = CardDefaults.cardColors(
-    containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
 )

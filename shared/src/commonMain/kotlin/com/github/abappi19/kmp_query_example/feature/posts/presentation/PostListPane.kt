@@ -1,5 +1,7 @@
 package com.github.abappi19.kmp_query_example.feature.posts.presentation
 
+import com.github.abappi19.kmp_query_example.core.designsystem.components.selectableCardColors
+import com.github.abappi19.kmp_query_example.core.designsystem.components.flatCardElevation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -95,7 +97,8 @@ private fun QuoteCard() {
 private fun PostCard(post: Post, selected: Boolean, onClick: () -> Unit) = Card(
     onClick = onClick,
     modifier = Modifier.fillMaxWidth(),
-    colors = if (selected) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer) else CardDefaults.cardColors(),
+    colors = selectableCardColors(selected),
+        elevation = flatCardElevation(),
 ) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(post.title, style = MaterialTheme.typography.titleMedium)

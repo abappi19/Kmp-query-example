@@ -1,5 +1,6 @@
 package com.github.abappi19.kmp_query_example.feature.products.presentation.components
 
+import com.github.abappi19.kmp_query_example.core.designsystem.components.flatCardElevation
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,6 +50,7 @@ fun ProductCard(product: ProductSummary, selected: Boolean, onClick: () -> Unit,
         modifier = modifier.hoverable(interactions),
         shape = tile,
         colors = CardDefaults.cardColors(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
+        elevation = flatCardElevation(),
     ) {
         AsyncImage(
             model = product.thumbnail,
