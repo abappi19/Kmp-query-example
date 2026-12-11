@@ -10,6 +10,5 @@ class UsersViewModel : ViewModel() {
     var page by mutableIntStateOf(0)
         private set
 
-    fun next() { page++ }
-    fun previous() { if (page > 0) page-- }
+    fun goTo(page: Int) { this.page = page.coerceAtLeast(0) }
 }
