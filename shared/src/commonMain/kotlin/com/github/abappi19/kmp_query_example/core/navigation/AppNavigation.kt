@@ -16,6 +16,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.github.abappi19.kmp_query_example.feature.posts.presentation.PostsScreen
 import com.github.abappi19.kmp_query_example.feature.products.presentation.ProductsScreen
 import com.github.abappi19.kmp_query_example.feature.users.presentation.UsersScreen
 
@@ -49,7 +50,7 @@ fun AppNavigation() {
         NavHost(navController, startDestination = ProductsRoute) {
             composable<ProductsRoute> { ProductsScreen() }
             composable<UsersRoute> { UsersScreen() }
-            composable<PostsRoute> { ComingSoon("Posts") }
+            composable<PostsRoute> { PostsScreen() }
             composable<RecipesRoute> { ComingSoon("Recipes") }
         }
     }

@@ -1,0 +1,102 @@
+package com.github.abappi19.kmp_query_example.feature.posts.presentation
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.github.abappi19.kmp_query_example.core.designsystem.components.ErrorBox
+import com.github.abappi19.kmp_query_example.core.designsystem.components.LoadingBox
+import com.github.abappi19.kmp_query_example.feature.posts.domain.rememberComments
+import com.github.abappi19.kmp_query_example.feature.posts.domain.rememberPost
+import com.github.abappi19.kmp_query_example.feature.users.domain.rememberUser
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PostDetailPane(id: Int, showBack: Boolean, onBack: () -> Unit) {
+    val result = rememberPost(id)
+    val post = result.state.data
+    val comments = rememberComments(id)
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(post?.title.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                navigationIcon = {
+                    if (showBack) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+                },
+            )
+        },
+    ) { padding ->
+        when {
+            post == null && result.state.isError -> ErrorBox(result.state.error, result.refetch, Modifier.padding(padding))
+            post == null -> LoadingBox(Modifier.padding(padding))
+            else -> LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item { Author(post.userId) }
+                item { Text(post.title, style = MaterialTheme.typography.headlineSmall) }
+                item { Text(post.body, style = MaterialTheme.typography.bodyLarge) }
+                item {
+                    Text(
+                        "♥ ${post.reactions.likes} · ${post.views} views · ${post.tags.joinToString(" ") { "#$it" }}",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                item { Text("Comments", style = MaterialTheme.typography.titleMedium) }
+                val list = comments.state.data?.comments
+                when {
+                    list == null && comments.state.isError -> item { Text("Couldn't load comments", color = MaterialTheme.colorScheme.error) }
+                    list == null -> item { CircularProgressIndicator(Modifier.size(24.dp)) }
+                    list.isEmpty() -> item { Text("No comments yet", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    else -> items(list, key = { it.id }) { comment ->
+                        Column {
+                            Text(comment.user.fullName, style = MaterialTheme.typography.labelLarge)
+                            Text(comment.body, style = MaterialTheme.typography.bodyMedium)
+                            HorizontalDivider(Modifier.padding(top = 12.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// A dependent query: we only know who wrote the post once the post is here. It reuses the Users
+// feature's query, so if you've opened this person on the Users tab it's already cached (and the
+// other way round).
+@Composable
+private fun Author(userId: Int) {
+    val user = rememberUser(userId).state.data
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (user == null) {
+            CircularProgressIndicator(Modifier.size(40.dp))
+        } else {
+            AsyncImage(user.image, user.name, Modifier.size(40.dp).clip(CircleShape))
+            Column {
+                Text(user.name, style = MaterialTheme.typography.titleSmall)
+                Text("@${user.username}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
