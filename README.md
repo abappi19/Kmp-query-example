@@ -29,8 +29,8 @@ Every [release](https://github.com/abappi19/Kmp-query-example/releases/latest) h
 | Platform | File | Notes |
 |---|---|---|
 | Android | `KMP-Query-<version>.apk` | Allow installs from unknown sources. Signed with a debug key, so uninstall the old version before installing a new one. |
-| macOS | `KMP Query-<version>.dmg` | Not notarized: right-click the app and choose Open the first time. |
-| Windows | `KMP Query-<version>.msi` | Not code-signed, so SmartScreen may ask you to confirm. |
+| macOS | `KMP.Query-<version>.dmg` | Not notarized: right-click the app and choose Open the first time. |
+| Windows | `KMP.Query-<version>.msi` | Not code-signed, so SmartScreen may ask you to confirm. |
 | Linux | `kmp-query-example_<version>_amd64.deb` | `sudo apt install ./kmp-query-example_<version>_amd64.deb` |
 | Web | `KMP-Query-<version>-web.zip` | Serve the folder with any static server, or use the live site above. |
 
