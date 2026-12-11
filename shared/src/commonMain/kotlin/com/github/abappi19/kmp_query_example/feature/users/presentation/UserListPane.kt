@@ -7,27 +7,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -38,6 +32,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.github.abappi19.kmp_query_example.core.designsystem.components.ErrorBox
+import com.github.abappi19.kmp_query_example.core.designsystem.components.HeaderAction
+import com.github.abappi19.kmp_query_example.core.designsystem.components.ScreenHeader
 import com.github.abappi19.kmp_query_example.core.designsystem.components.LoadingBox
 import com.github.abappi19.kmp_query_example.core.query.QueryKeys
 import com.github.abappi19.kmp_query_example.core.query.rememberPrefetchOnIntent
@@ -49,7 +45,6 @@ import com.github.abappi19.kmp_query_example.feature.users.domain.rememberUserPa
 import dev.axonpack.kmpquery.compose.LocalQueryClient
 import dev.axonpack.kmpquery.compose.rememberIsFetching
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UserListPane(viewModel: UsersViewModel, selectedId: Int?, onOpen: (Int) -> Unit) {
     val client = LocalQueryClient.current
@@ -66,24 +61,17 @@ fun UserListPane(viewModel: UsersViewModel, selectedId: Int?, onOpen: (Int) -> U
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Users") },
+            ScreenHeader(
+                title = "Users",
+                subtitle = data?.let { "Page ${viewModel.page + 1} of $pageCount · ${it.total} people" },
                 actions = {
-                    if (rememberIsFetching(QueryKeys.users.all) > 0) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    HeaderAction(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous page", onClick = viewModel::previous, enabled = viewModel.page > 0)
+                    // Wait for the real page before allowing another jump.
+                    HeaderAction(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next page", onClick = viewModel::next, enabled = hasNext && !state.isPlaceholderData)
                     // Users never go stale by themselves, so this is the only way to get fresh ones.
-                    IconButton(onClick = { client.invalidateQueries(QueryKeys.users.all) }) { Icon(Icons.Filled.Refresh, "Refresh") }
+                    HeaderAction(Icons.Filled.Refresh, "Refresh", busy = rememberIsFetching(QueryKeys.users.all) > 0, onClick = { client.invalidateQueries(QueryKeys.users.all) })
                 },
             )
-        },
-        bottomBar = {
-            BottomAppBar {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = viewModel::previous, enabled = viewModel.page > 0) { Text("Previous") }
-                    Text("Page ${viewModel.page + 1} of $pageCount")
-                    // Wait for the real page before allowing another jump.
-                    TextButton(onClick = viewModel::next, enabled = hasNext && !state.isPlaceholderData) { Text("Next") }
-                }
-            }
         },
     ) { padding ->
         when {
@@ -91,7 +79,7 @@ fun UserListPane(viewModel: UsersViewModel, selectedId: Int?, onOpen: (Int) -> U
             data == null -> LoadingBox(Modifier.padding(padding))
             else -> LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 280.dp),
-                contentPadding = PaddingValues(12.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 // The previous page stays visible but dimmed while the next one loads.
@@ -115,11 +103,12 @@ private fun UserCard(user: UserSummary, selected: Boolean, onClick: () -> Unit) 
         modifier = Modifier.hoverable(interactions),
         colors = selectableCardColors(selected),
         elevation = flatCardElevation(),
+        shape = MaterialTheme.shapes.large,
     ) {
-        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(user.image, user.name, Modifier.size(56.dp).clip(CircleShape))
-            Column {
-                Text(user.name, style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            AsyncImage(user.image, user.name, Modifier.size(52.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh))
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(user.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 user.company?.let { Text("${it.title} at ${it.name}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 Text(user.email, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

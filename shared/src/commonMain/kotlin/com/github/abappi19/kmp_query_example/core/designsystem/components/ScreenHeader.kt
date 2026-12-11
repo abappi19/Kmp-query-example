@@ -63,8 +63,8 @@ fun ScreenHeader(
 
 /** A round tonal button for [ScreenHeader]. While [busy], it shows a small spinner instead of its icon. */
 @Composable
-fun HeaderAction(icon: ImageVector, label: String, onClick: () -> Unit, busy: Boolean = false) =
-    FilledTonalIconButton(onClick = onClick) {
+fun HeaderAction(icon: ImageVector, label: String, onClick: () -> Unit, busy: Boolean = false, enabled: Boolean = true) =
+    FilledTonalIconButton(onClick = onClick, enabled = enabled) {
         if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Icon(icon, label)
     }
 
