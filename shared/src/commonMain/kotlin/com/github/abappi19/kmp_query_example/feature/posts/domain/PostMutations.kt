@@ -30,12 +30,15 @@ fun rememberLikePost(): Mutation<Post, Post> {
     return rememberMutation({
         onMutate = { post ->
             LikeSnapshot(client.getQueryData(QueryKeys.posts.detail(post.id)), client.getQueryData(QueryKeys.posts.feed)).also {
+                // Show it now, and remember it so the next refetch doesn't take it back.
                 client.patchPost(post.id) { it.copy(reactions = it.reactions.copy(likes = it.reactions.likes + 1)) }
+                postEdits.update(client) { e -> e.copy(likes = e.likes + (post.id to (e.likes[post.id] ?: 0) + 1)) }
             }
         }
         // The server only echoes back some fields (no view count), so take just the reactions from it.
         onSuccess = { saved, post, _ -> client.patchPost(post.id) { it.copy(reactions = saved.reactions) } }
         onError = { _, post, context ->
+            postEdits.update(client) { e -> e.copy(likes = e.likes + (post.id to ((e.likes[post.id] ?: 1) - 1))) }
             val before = context as LikeSnapshot
             before.post?.let { client.setQueryData(QueryKeys.posts.detail(post.id), it) }
             before.feed?.let { client.setQueryData(QueryKeys.posts.feed, it) }
@@ -44,6 +47,9 @@ fun rememberLikePost(): Mutation<Post, Post> {
 }
 
 private const val SENDING_ID = -1
+
+// Far above dummyjson's ids (a few hundred), so ours never clash with the server's.
+private const val LOCAL_COMMENT_IDS = 1_000_000
 
 @Composable
 fun rememberAddComment(postId: Int): Mutation<String, Comment> {
@@ -58,9 +64,17 @@ fun rememberAddComment(postId: Int): Mutation<String, Comment> {
             }
         }
         onSuccess = { created, _, _ ->
-            // dummyjson gives every new comment the same id, so make sure it only shows up once.
+            // dummyjson hands every new comment the same id and then forgets it. Give ours an id of
+            // its own, keep it in the local edits so refetches bring it back, and swap out the
+            // "sending" row.
+            var mine = created
+            postEdits.update(client) { e ->
+                val existing = e.comments[postId].orEmpty()
+                mine = created.copy(id = LOCAL_COMMENT_IDS + e.comments.values.sumOf { it.size }, user = me)
+                e.copy(comments = e.comments + (postId to existing + mine))
+            }
             client.setQueriesData<CommentPage?>(key) { page ->
-                page?.copy(comments = page.comments.filterNot { it.id == SENDING_ID || it.id == created.id } + created.copy(user = me))
+                page?.copy(comments = page.comments.filterNot { it.id == SENDING_ID } + mine)
             }
         }
         onError = { _, _, before -> (before as CommentPage?)?.let { client.setQueryData(key, it) } }

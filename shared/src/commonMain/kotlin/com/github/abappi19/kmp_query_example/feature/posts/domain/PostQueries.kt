@@ -24,11 +24,18 @@ private val feedPaging = InfiniteOptions<PostPage, Int>(initialPageParam = 0) { 
 }
 
 @Composable
-fun rememberPostFeed(): InfiniteQuery<PostPage, Int> = LocalQueryClient.current.rememberInfiniteQuery(
+fun rememberPostFeed(): InfiniteQuery<PostPage, Int> {
+    val client = LocalQueryClient.current
+    return client.rememberInfiniteQuery(
     QueryKeys.posts.feed,
     feedPaging,
     { persist<PostFeed>() },
-) { skip -> PostApi.page(skip) }
+) { skip ->
+    // Every fetch gets your own likes laid back on top, since the server forgets them.
+    val edits = postEdits.read(client)
+    PostApi.page(skip).let { page -> page.copy(posts = page.posts.map(edits::applyTo)) }
+}
+}
 
 // The feed already has every field a post has, so the detail starts from that copy instead of
 // a spinner. initialData counts as just fetched, so it won't refetch until it goes stale.
@@ -45,12 +52,15 @@ fun rememberPost(id: Int): QueryResult<Post> {
                 }
             }
         },
-    ) { PostApi.post(id) }
+    ) { postEdits.read(client).applyTo(PostApi.post(id)) }
 }
 
+// The server's comments plus the ones you wrote, which only exist on this device.
 @Composable
-fun rememberComments(postId: Int): QueryResult<CommentPage> =
-    rememberQuery(QueryKeys.posts.comments(postId)) { PostApi.comments(postId) }
+fun rememberComments(postId: Int): QueryResult<CommentPage> {
+    val client = LocalQueryClient.current
+    return rememberQuery(QueryKeys.posts.comments(postId)) { postEdits.read(client).applyTo(postId, PostApi.comments(postId)) }
+}
 
 // A new quote every 30 seconds while the posts tab is on screen. Polling stops by itself when
 // nothing is looking at it, and the last quote is saved so there's one to show offline.

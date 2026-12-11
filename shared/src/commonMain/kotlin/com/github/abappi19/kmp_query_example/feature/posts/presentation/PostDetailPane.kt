@@ -1,5 +1,16 @@
 package com.github.abappi19.kmp_query_example.feature.posts.presentation
 
+import kotlinx.coroutines.launch
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TextField
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.lazy.rememberLazyListState
 import com.github.abappi19.kmp_query_example.core.designsystem.components.InlineLoading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,7 +36,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -56,6 +66,20 @@ fun PostDetailPane(id: Int, showBack: Boolean, onBack: () -> Unit) {
     val addComment = rememberAddComment(id)
     val commentState by addComment.state.collectAsStateWithLifecycle()
     var draft by rememberSaveable(id) { mutableStateOf("") }
+    val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val send = {
+        if (draft.isNotBlank()) {
+            addComment.mutate(draft.trim())
+            draft = ""
+            // The optimistic row lands at the end of the list, which may be off screen. Wait a frame
+            // for it to be laid out, then bring it into view so you can see it went through.
+            scope.launch {
+                withFrameNanos { }
+                list.animateScrollToItem((list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -73,15 +97,25 @@ fun PostDetailPane(id: Int, showBack: Boolean, onBack: () -> Unit) {
             if (post != null) {
                 Column(Modifier.padding(12.dp).imePadding()) {
                     if (commentState.isError) Text("Couldn't post that comment, so we took it back.", color = MaterialTheme.colorScheme.error)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(draft, { draft = it }, Modifier.weight(1f), placeholder = { Text("Write a comment") })
-                        IconButton(
-                            enabled = draft.isNotBlank(),
-                            onClick = {
-                                addComment.mutate(draft.trim())
-                                draft = ""
-                            },
-                        ) { Icon(Icons.AutoMirrored.Filled.Send, "Send") }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // One line, and Enter (or the keyboard's send key) sends it.
+                        TextField(
+                            draft,
+                            { draft = it },
+                            Modifier.weight(1f),
+                            placeholder = { Text("Write a comment") },
+                            singleLine = true,
+                            shape = CircleShape,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                            keyboardActions = KeyboardActions(onSend = { send() }),
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent,
+                            ),
+                        )
+                        FilledIconButton(enabled = draft.isNotBlank(), onClick = send) { Icon(Icons.AutoMirrored.Filled.Send, "Send") }
                     }
                 }
             }
@@ -90,7 +124,7 @@ fun PostDetailPane(id: Int, showBack: Boolean, onBack: () -> Unit) {
         when {
             post == null && result.state.isError -> ErrorBox(result.state.error, result.refetch, Modifier.padding(padding))
             post == null -> LoadingBox(Modifier.padding(padding))
-            else -> LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            else -> LazyColumn(Modifier.padding(padding), state = list, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item { Author(post.userId) }
                 item { Text(post.title, style = MaterialTheme.typography.headlineSmall) }
                 item { Text(post.body, style = MaterialTheme.typography.bodyLarge) }
